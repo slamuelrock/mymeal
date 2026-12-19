@@ -279,9 +279,9 @@ const DAYS=['monday','tuesday','wednesday','thursday','friday','saturday','sunda
 const CATS=[['breakfast','breakfast'],['lunch','lunch'],['dinner','dinner'],['snack','snacks']];
 const UNITS=['','g','kg','ml','l','tsp','tbsp','cup','oz','lb'];
 const KEY='mealplanner:v1';
-let state={meals:[],checked:{},cats:{},store:'',prices:{},profile:{name:''},theme:'auto',pantry:[],bought:{},done:{},setup:{t:{},x:0}},tab='today',modal=null;
+let state={meals:[],checked:{},cats:{},store:'',prices:{},profile:{name:''},theme:'auto',pantry:[],pantryAt:{},bought:{},done:{},setup:{t:{},x:0}},tab='today',modal=null;
 
-function parseState(s){if(s&&Array.isArray(s.meals))return {meals:s.meals.map(normMeal),checked:s.checked||{},cats:s.cats||{},store:s.store||'',prices:s.prices||{},profile:{name:(s.profile&&s.profile.name)||''},theme:s.theme||'auto',pantry:normPantry(s.pantry),bought:normBought(s.bought),done:normDone(s.done),setup:normSetup(s.setup)};return null}
+function parseState(s){if(s&&Array.isArray(s.meals))return {meals:s.meals.map(normMeal),checked:s.checked||{},cats:s.cats||{},store:s.store||'',prices:s.prices||{},profile:{name:(s.profile&&s.profile.name)||''},theme:s.theme||'auto',pantry:normPantry(s.pantry),pantryAt:normBought(s.pantryAt),bought:normBought(s.bought),done:normDone(s.done),setup:normSetup(s.setup)};return null}
 function load(){try{const p=parseState(JSON.parse(localStorage.getItem(KEY)||'null'));if(p)state=p}catch(e){}try{lastLocalAt=+localStorage.getItem(KEY+':at')||0}catch(e){}}
 function normSetup(s){const o={t:{},x:0};if(s&&typeof s==='object'){if(s.t&&typeof s.t==='object')['pantry','meals','plan','shop','insights'].forEach(k=>{if(s.t[k])o.t[k]=1});if(s.x)o.x=1}return o}
 function normDone(b){const o={};if(b&&typeof b==='object'&&!Array.isArray(b))Object.keys(b).forEach(k=>{if(/^[0-6]$/.test(k)&&typeof b[k]==='number'&&isFinite(b[k]))o[k]=b[k]});return o}
@@ -290,7 +290,8 @@ const dayDone=d=>d<=todayIdx()&&!!state.done&&state.done[d]>=cycStart(d);
 const offOf=d=>(d-todayIdx()+7)%7;
 function normBought(b){const o={};if(b&&typeof b==='object'&&!Array.isArray(b))Object.keys(b).forEach(k=>{if(typeof b[k]==='number'&&isFinite(b[k]))o[k]=b[k]});return o}
 function pruneShop(){try{state.bought=state.bought||{};const keys=new Set(shopList().map(i=>i.key));Object.keys(state.checked).forEach(k=>{if(!keys.has(k))delete state.checked[k]});Object.keys(state.bought).forEach(k=>{if(!keys.has(k)||!state.checked[k])delete state.bought[k]});Object.keys(state.checked).forEach(k=>{if(state.checked[k]&&!state.bought[k])state.bought[k]=Date.now()})}catch(e){}}
-function save(){pruneShop();try{localStorage.setItem(KEY,JSON.stringify(state));lastLocalAt=Date.now();localStorage.setItem(KEY+':at',String(lastLocalAt))}catch(e){}cloudQueue()}
+function stampPantry(){try{const a=state.pantryAt=state.pantryAt||{},cur=new Set();normPantry(state.pantry).forEach(p=>{const n=p.name.toLowerCase();cur.add(n);if(!a[n])a[n]=Date.now()});Object.keys(a).forEach(k=>{if(!cur.has(k))delete a[k]})}catch(e){}}
+function save(){stampPantry();pruneShop();try{localStorage.setItem(KEY,JSON.stringify(state));lastLocalAt=Date.now();localStorage.setItem(KEY+':at',String(lastLocalAt))}catch(e){}cloudQueue()}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
 const num=n=>String(Math.round(n*100)/100);
@@ -358,7 +359,7 @@ function viewPlan(){
     return '<div class="slot"><div class="slot-h"><span>'+label+'</span><button class="add" data-act="pick" data-cat="'+c+'" data-day="'+di+'" aria-label="Add '+label.toLowerCase()+' on '+d+'">+</button></div>'
       +ms.map(m=>'<div class="chip" data-k="'+m.id+'-'+c+'-'+di+'"><button class="nm" data-act="view" data-id="'+m.id+'">'+ico(m)+esc(m.name)+'</button><button class="x" data-act="unday" data-id="'+m.id+'" data-day="'+di+'" data-c="'+c+'" aria-label="Remove '+esc(m.name)+' from '+d+'">×</button></div>').join('')+'</div>';
   }).join('')+'</section>').join('')+'</div>'
-   +'<div class="plan-actions" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:24px 0 4px"><button class="btn" data-act="mkplan">make me a new plan</button><button class="btn ghost" data-act="clrplan">clear my plan</button></div>';
+   +'<div class="plan-actions" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:24px 0 4px"><button class="btn" data-act="mkplan">make me a new plan</button><button class="btn ghost" data-act="clrplan">clear my plan</button></div><p class="hint" style="text-align:center;margin:6px 0 0">check the inventory tab to optimise your meals in order of freshness.</p>';
 }
 
 const RX={
@@ -444,7 +445,7 @@ function genMeal(){
   pick.sort((a,b)=>b.score-a.score);const top=pick.filter(x=>x.score>=pick[0].score-1.5).slice(0,4),c=top[Math.floor(Math.random()*top.length)];
   lastMk=c.t[0];
   const types=c.t[1].slice(0,1);
-  return{draft:{id:null,name:c.t[0],types,sched:Object.fromEntries(types.map(x=>[x,[]])),ings:c.ings,notes:c.t[3],pre:null}};
+  return{draft:{id:null,name:c.t[0],types,sched:Object.fromEntries(types.map(x=>[x,[]])),ings:c.ings,notes:c.t[3],pre:null,mk:1}};
 }
 function viewMkMsg(){const e=modal.err||{};return pmBox(esc(e.title||''),esc(e.text||''),'<button class="btn link" data-act="pmClose">Close</button>'+(e.pantry?'<button class="btn" data-act="pantry">open my pantry</button>':''),'pmClose')}
 function viewMeals(){
@@ -479,14 +480,27 @@ function mergeUnits(list){
 }
 function shopList(){
   const map={};
-  state.meals.forEach(m=>{const t=leftTotal(m);if(!t)return;m.ings.forEach(i=>{
+  state.meals.forEach(m=>{const t=total(m);if(!t)return;m.ings.forEach(i=>{
     const nm=i.name.trim();if(!nm)return;
     const k=nm.toLowerCase()+'|'+i.unit;
     const q=(parseFloat(i.qty)||0)*t;
     const o=map[k]||(map[k]={key:k,name:nm,unit:i.unit,qty:0,hasQty:false,meals:new Set()});
     o.qty+=q;if(parseFloat(i.qty))o.hasQty=true;o.meals.add(m.name);(o.ml=o.ml||new Map()).set(m.id,m.name);
   })});
-  return mergeUnits(Object.values(map)).sort((a,b)=>a.name.localeCompare(b.name));
+  return applyPantry(mergeUnits(Object.values(map))).sort((a,b)=>a.name.localeCompare(b.name));
+}
+function applyPantry(list){
+  const pool=normPantry(state.pantry).map(p=>({n:p.name.toLowerCase(),u:p.unit,q:parseFloat(p.qty)||0,any:!parseFloat(p.qty)}));
+  if(!pool.length)return list;
+  return list.filter(o=>{
+    const n=o.name.trim().toLowerCase(),mine=pool.filter(p=>p.n===n);
+    if(!mine.length)return true;
+    if(!o.hasQty||mine.some(p=>p.any))return false;
+    let need=o.qty;const b=UFAM[o.unit];
+    mine.forEach(p=>{if(need<=0.005||p.q<=0)return;let f;if(p.u===o.unit)f=1;else{const a=UFAM[p.u];if(a&&b&&a[0]===b[0])f=a[1]/b[1];else return}const t=Math.min(p.q*f,need);need-=t;p.q-=t/f});
+    if(need<=0.005)return false;
+    o.qty=Math.round(need*100)/100;return true;
+  });
 }
 const fmt=o=>o.hasQty?num(o.qty)+(o.unit?' '+o.unit:''):'';
 const STORES=[
@@ -784,7 +798,7 @@ const SHELF=[ // [match, days it should last from purchase, can be frozen, tip]
 [/pasta|spaghetti|penne|macaroni|lasagn|noodle|ramen|couscous|\brice\b|quinoa|barley|\boats?\b|flour|sugar|\bsalt\b|pepper|spice|cumin|paprika|turmeric|cinnamon|\boil\b|vinegar|sauce|ketchup|mayo|\bjam\b|honey|syrup|peanut butter|nut butter|cereal|muesli|granola|cracker|biscuit|\bchips?\b|crisps|\bnuts?\b|almond|cashew|walnut|seeds?\b|dried|chocolate|\btea\b|coffee|baking|yeast|lentil|chickpea|\bbeans?\b|\bdh?al\b|tahini|miso/,365,0]
 ];
 const shelfOf=n=>{const h=SHELF.find(x=>x[0].test(n));return h?{days:h[1],freeze:!!h[2]}:null};
-const boughtMap=()=>{const bm={};shopList().forEach(i=>{const t=state.bought&&state.bought[i.key];if(state.checked[i.key]&&t){const n=i.name.trim().toLowerCase();if(!bm[n]||t<bm[n])bm[n]=t}});return bm};
+const boughtMap=()=>{const bm={},a=state.pantryAt||{};normPantry(state.pantry).forEach(p=>{const n=p.name.toLowerCase(),t=a[n];if(t)bm[n]=t});return bm};
 const remOf=(s,n,bm)=>bm[n]?s.days-(Date.now()-bm[n])/864e5:s.days;
 const mealRem=(m,bm)=>m.ings.reduce((lo,i)=>{const n=(i.name||'').trim().toLowerCase(),s=n?shelfOf(n):null;return s?Math.min(lo,remOf(s,n,bm)):lo},9999);
 const agoText=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<=0?'bought today':d===1?'bought yesterday':'bought '+d+' days ago'};
@@ -819,7 +833,7 @@ function efRecs(r,rank){
 }
 function viewEatFirst(){
   const ti=todayIdx(),ms=efMeals();let rank=0;
-  const intro='<h3 class="sec" style="margin-top:26px">eat first</h3><p class="hint" style="margin-bottom:10px">ranked by how soon the ingredients are expected to go off. the countdown starts when you tick an item off your shopping list, and items you haven\u2019t ticked are counted as if you buy them today. days earlier in the week than today count as next week, and a day you\u2019ve ticked off on the planner is treated as eaten.</p>';
+  const intro='<h3 class="sec" style="margin-top:26px">eat first</h3><p class="hint" style="margin-bottom:10px">ranked by how soon the ingredients are expected to go off. the countdown starts when you save an item to your pantry, and items that aren\u2019t in your pantry yet are counted as if you buy them today. days earlier in the week than today count as next week, and a day you\u2019ve ticked off on the planner is treated as eaten.</p>';
   if(!ms.length)return intro+'<div class="card empty">Plan some meals and I\u2019ll show what to eat first. meals on days you\u2019ve ticked off are left out.</div>';
   const mrows=ms.map(r=>{
     const recs=efRecs(r,r.life!=null&&r.life<=4?rank++:9);
@@ -828,17 +842,17 @@ function viewEatFirst(){
      +(recs.length?'<ul class="ef-rec">'+recs.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'')+'<div style="margin-top:8px"><button class="btn ghost" style="padding:6px 14px;font-size:13px" data-act="moveOpen" data-id="'+esc(r.m.id)+'">move meal</button></div></div>';
   }).join('');
   const usedSet=new Set();ms.forEach(r=>r.m.ings.forEach(i=>{const n=(i.name||'').trim().toLowerCase();if(n)usedSet.add(n)}));
-  const bm=boughtMap(),items=shopList().filter(i=>usedSet.has(i.name.trim().toLowerCase())).map(i=>{const n=i.name.trim().toLowerCase(),s=shelfOf(n);return{i,s,rem:s?remOf(s,n,bm):null,bt:bm[n]}}),rated=items.filter(x=>x.s).sort((a,b)=>a.rem-b.rem||a.i.name.localeCompare(b.i.name)),un=items.filter(x=>!x.s).length;
-  const irows=rated.map(x=>'<div class="ef-row plain"><div class="ef-top"><b>'+esc(x.i.name)+(fmt(x.i)?' <span class="hint" style="font-weight:400">'+esc(fmt(x.i))+'</span>':'')+'</b>'+efChip(x.rem,!!x.bt)+'</div>'+((x.bt||(x.s.freeze&&x.rem<=7))?'<div class="hint">'+(x.bt?agoText(x.bt):'')+(x.bt&&x.s.freeze&&x.rem<=7?' \u00b7 ':'')+(x.s.freeze&&x.rem<=7?'can be frozen to make it last.':'')+'</div>':'')+'</div>').join('');
+  const bm=boughtMap(),shopBy={};shopList().forEach(i=>{shopBy[i.name.trim().toLowerCase()]=i});const dispN={};ms.forEach(r=>r.m.ings.forEach(i=>{const n=(i.name||'').trim();if(n&&!dispN[n.toLowerCase()])dispN[n.toLowerCase()]=n}));const items=[...usedSet].map(n=>{const s=shelfOf(n);return{i:shopBy[n]||{name:dispN[n]||n,hasQty:false},s,rem:s?remOf(s,n,bm):null,bt:bm[n]}}),rated=items.filter(x=>x.s&&x.bt).sort((a,b)=>a.rem-b.rem||a.i.name.localeCompare(b.i.name)),un=items.filter(x=>!x.s&&x.bt).length;
+  const irows=rated.map(x=>'<div class="ef-row plain"><div class="ef-top"><b>'+esc(x.i.name)+(x.i.key&&fmt(x.i)?' <span class="hint" style="font-weight:400">'+esc(fmt(x.i))+'</span>':'')+'</b>'+efChip(x.rem,!!x.bt)+'</div>'+((x.bt||(x.s.freeze&&x.rem<=7))?'<div class="hint">'+(x.bt?agoText(x.bt):'')+(x.bt&&x.s.freeze&&x.rem<=7?' \u00b7 ':'')+(x.s.freeze&&x.rem<=7?'can be frozen to make it last.':'')+'</div>':'')+'</div>').join('');
   return intro+'<div class="card">'+mrows+'</div>'
    +'<h3 class="sec" style="margin-top:22px">ingredients by freshness</h3>'
-   +(rated.length?'<div class="card">'+irows+'</div>':'<div class="card empty">Nothing to rate yet.</div>')
+   +(rated.length?'<div class="card">'+irows+'</div>':'<div class="card empty">nothing here yet. save ingredients to your pantry after your shop and their freshness will show up here.</div>')
    +(un?'<p class="hint" style="margin-top:8px">'+un+' ingredient'+(un===1?'':'s')+' couldn\u2019t be rated, so '+(un===1?'it isn\u2019t':'they aren\u2019t')+' shown. these are rough estimates for fresh, unopened food kept the usual way.</p>':'<p class="hint" style="margin-top:8px">these are rough estimates for fresh, unopened food kept the usual way.</p>');
 }
 function viewShop(){
   return '<div class="inv-btns" style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" data-act="shoplist">shopping list</button><button class="btn ghost" data-act="pantry">my pantry</button></div>'+viewEatFirst();
 }
-function viewShopModal(){return '<div class="overlay" data-act="bg"><div class="modal" style="max-width:720px" role="dialog" aria-modal="true" aria-label="shopping list"><div class="vm-h"><h2>shopping list</h2></div>'+shopInner()+'<div class="foot"><button class="btn" data-act="closePick">Done</button></div></div></div>'+(modal.vid?viewMealStack(modal.vid):'')}
+function viewShopModal(){return '<div class="overlay" data-act="bg"><div class="modal" style="max-width:720px" role="dialog" aria-modal="true" aria-label="shopping list"><div class="vm-h"><h2>shopping list</h2></div>'+shopInner()+'<div class="foot" style="justify-content:space-between"><button class="btn link" data-act="closePick">Close</button>'+(shopList().length?'<button class="btn" data-act="shopToPantry">save ingredients to pantry</button>':'')+'</div></div></div>'+(modal.vid?viewMealStack(modal.vid):'')}
 function viewMealStack(id){
   const m=state.meals.find(x=>x.id===id);if(!m)return '';
   return '<div class="overlay" data-act="vdNo" style="z-index:60;align-items:center;padding:20px"><div class="confirm" style="max-width:520px;max-height:80vh;overflow:auto" role="dialog" aria-label="meal details">'
@@ -849,17 +863,34 @@ function viewMealStack(id){
    +'<div class="foot"><button class="btn" data-act="vdNo">Done</button></div></div></div>';
 }
 function normPantry(a){return Array.isArray(a)?a.filter(x=>x&&typeof x.name==='string'&&x.name.trim()).map(x=>({name:x.name.trim(),qty:x.qty==null?'':String(x.qty),unit:UNITS.includes(x.unit)?x.unit:''})):[]}
+function pantryCalc(){
+  const used=[];
+  state.meals.forEach(m=>{const k=total(m)-leftTotal(m);if(k<=0)return;m.ings.forEach(i=>{const q=(parseFloat(i.qty)||0)*k,n=(i.name||'').trim().toLowerCase();if(n&&q>0)used.push({n,u:i.unit||'',q})})});
+  const take=(n,unit,want)=>{let r=want;const b=UFAM[unit];used.forEach(x=>{if(r<=0||x.q<=0||x.n!==n)return;let f;if(x.u===unit)f=1;else{const a=UFAM[x.u];if(a&&b&&a[0]===b[0])f=a[1]/b[1];else return}const t=Math.min(x.q*f,r);r-=t;x.q-=t/f});return Math.max(0,Math.round(r*100)/100)};
+  const got=[];
+  shopList().filter(i=>state.checked[i.key]).forEach(i=>{if(!i.hasQty){got.push({name:i.name,t:''});return}const r=take(i.name.trim().toLowerCase(),i.unit,i.qty);if(r>0)got.push({name:i.name,t:num(r)+(i.unit?' '+i.unit:'')})});
+  const mine=[];
+  normPantry(state.pantry).forEach(i=>{const q=parseFloat(i.qty);if(!q){mine.push({name:i.name,t:i.qty?i.qty+(i.unit?' '+i.unit:''):''});return}const r=take(i.name.toLowerCase(),i.unit,q);if(r>0)mine.push({name:i.name,t:num(r)+(i.unit?' '+i.unit:'')})});
+  return{got,mine};
+}
 function viewPantry(){
-  const got=shopList().filter(i=>state.checked[i.key]),mine=normPantry(state.pantry);
+  const pc=pantryCalc(),got=shopList().map(i=>({name:i.name,t:fmt(i)})),mine=pc.mine;
   const li=(n,a)=>'<li><span>'+esc(n)+'</span><span class="amt">'+esc(a)+'</span></li>';
   const grp=(arr,txt)=>AISLES.map(a=>{const g=arr.filter(i=>aisleOf(i)===a);return g.length?'<div class="aisle-g"><h4>'+a+'</h4><ul class="vm-l">'+g.map(i=>li(i.name,txt(i))).join('')+'</ul></div>':''}).join('');
   return '<div class="overlay" data-act="bg"><div class="modal" style="max-width:640px" role="dialog" aria-modal="true" aria-label="my pantry"><div class="vm-h"><h2>my pantry</h2><button class="btn ghost" style="padding:7px 16px;font-size:13px;flex:none" data-act="pEdit">edit my ingredients</button></div>'
-   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div style="min-width:0"><h3 class="sec" style="margin-top:6px">from my grocery shop</h3>'
-   +(got.length?grp(got,i=>fmt(i)):'<p class="hint">nothing ticked off your shopping list yet.</p>')
+   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div style="min-width:0"><h3 class="sec" style="margin-top:6px">what i need to get</h3><p class="hint" style="margin:2px 0 0">ingredients you need to fulfil your meal plan</p>'
+   +(got.length?grp(got,i=>i.t):'<p class="hint">nothing to get right now.</p>')
    +'</div><div style="min-width:0"><h3 class="sec" style="margin-top:6px">my other ingredients</h3>'
-   +(mine.length?grp(mine,i=>i.qty?i.qty+(i.unit?' '+i.unit:''):''):'<p class="hint">nothing added yet.</p>')
-   +'</div></div><div class="foot"><button class="btn" data-act="closePick">Done</button></div></div></div>'+(modal.pedit?pantryEdit():'');
+   +(mine.length?grp(mine,i=>i.t):'<p class="hint">nothing added yet.</p>')
+   +'</div></div><div class="foot" style="justify-content:space-between">'+(normPantry(state.pantry).length?'<button class="btn link danger" data-act="pReset">reset pantry</button>':'<span></span>')+'<button class="btn" data-act="closePick">Done</button></div></div></div>'+(modal.pedit?pantryEdit():'')+(modal.resetAsk?pmBox('reset your pantry?','this removes every ingredient saved in my pantry and restarts their freshness counts. anything your meal plan needs will show up on your shopping list again.','<button class="btn link" data-act="pResetNo">Cancel</button><button class="btn" data-act="pResetYes">Yes, reset</button>','pResetNo'):'');
 }
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||!modal||modal.mode!=='pantry')return;
+  const a=b.dataset.act;
+  if(a==='pReset'){modal.resetAsk=true;render()}
+  else if(a==='pResetNo'){modal.resetAsk=false;render()}
+  else if(a==='pResetYes'){state.pantry=[];state.pantryAt={};modal.resetAsk=false;save();render();toast('pantry reset')}
+});
 function pantryEdit(){
   return '<div class="overlay" data-act="pNo" style="z-index:60;align-items:center;padding:20px"><div class="confirm" style="max-width:480px;max-height:80vh;overflow:auto" role="dialog" aria-label="edit my ingredients"><h2>my other ingredients</h2><p class="hint">add things you already have at home, like flour, rice or spices.</p>'
    +modal.pedit.map((i,n)=>'<div class="row"><input type="text" data-pf="name" data-pi="'+n+'" value="'+esc(i.name)+'" placeholder="Ingredient"><input class="qty" type="number" min="0" step="any" inputmode="decimal" data-pf="qty" data-pi="'+n+'" value="'+esc(i.qty)+'" placeholder="Qty"><select class="unit" data-pf="unit" data-pi="'+n+'">'+UNITS.map(u=>'<option value="'+u+'"'+(i.unit===u?' selected':'')+'>'+(u||'unit')+'</option>').join('')+'</select><button class="btn link" data-act="pDel" data-i="'+n+'" aria-label="Remove ingredient">×</button></div>').join('')
@@ -870,7 +901,7 @@ function shopInner(){
   const items=shopList();
   if(!items.length)return '<p class="hint">Your shopping list is empty. Add meals with ingredients and pick the days you’ll eat them.</p>';
   const left=items.filter(i=>!state.checked[i.key]).length;
-  return '<div class="shop-top"><span class="hint" id="left">'+left+' of '+items.length+' items left to buy</span><span><button class="btn ghost" data-act="copy">Copy list</button> <button class="btn link" data-act="uncheck">Uncheck all</button></span></div><p class="hint">tap an item to find it at '+esc(store()[1])+'. you can change the supermarket in settings.</p><p class="hint" style="font-weight:600;color:var(--ink);margin-top:-4px">tick what you\u2019ve purchased to add the ingredients to your pantry.</p>'
+  return '<div class="shop-top"><span class="hint" id="left">'+left+' of '+items.length+' items left to buy</span><span><button class="btn ghost" data-act="copy">Copy list</button> <button class="btn link" data-act="uncheck">Uncheck all</button></span></div><p class="hint">tap an item to find it at '+esc(store()[1])+'. you can change the supermarket in settings.</p><p class="hint" style="font-weight:600;color:var(--ink);margin-top:-4px">this is what you need from your next shop. save to pantry after your shop to track ingredient freshness</p>'
    +aisleGroups(items)+totalHtml();
 }
 
@@ -1428,7 +1459,7 @@ function viewForm(){
   +'<button class="btn ghost" data-act="addIng">Add ingredient</button>'
   +daysBox(m)
   
-  +notesBox(m)+'<div class="foot"><button class="btn link" data-act="askCancel">Cancel</button><button class="btn" data-act="save">Save meal</button></div></div></div>'+(m.confirming?confirmBox():'');
+  +notesBox(m)+'<div class="foot"><button class="btn link" data-act="askCancel">Cancel</button>'+(m.mk?'<button class="btn ghost" data-act="mkAgain">make a new one</button>':'')+'<button class="btn" data-act="save">Save meal</button></div></div></div>'+(m.confirming?confirmBox():'');
 }
 
 function openNew(cat,day){modal={id:null,name:'',types:[cat||'breakfast'],sched:{[cat||'breakfast']:day!=null?[day]:[]},ings:[{name:'',qty:'',unit:''}],pre:day!=null?day:null};modal.snap=snapOf(modal)}
@@ -1550,6 +1581,7 @@ document.addEventListener('click',e=>{
   else if(a==='shoplist'){modal={mode:'shoplist'};if(state.setup&&!state.setup.t.shop){state.setup.t.shop=1;save()}}
   else if(a==='vstack'){e.preventDefault();if(modal&&modal.mode==='shoplist')modal.vid=id;else modal={mode:'view',id}}
   else if(a==='vdNo'){if(t.classList.contains('overlay')&&e.target!==t)return;askOut(()=>{modal.vid=null});return}
+  else if(a==='shopToPantry'){const its=shopList(),p=normPantry(state.pantry);its.forEach(i=>{const n=i.name.trim(),u=i.unit||'',q=i.hasQty?i.qty:0,ex=p.find(x=>x.name.toLowerCase()===n.toLowerCase()&&x.unit===u);if(ex){if(q>0&&(parseFloat(ex.qty)||0)>0)ex.qty=num(parseFloat(ex.qty)+q);else if(q>0&&!ex.qty)ex.qty=num(q)}else p.push({name:n,qty:q>0?num(q):'',unit:q>0?u:''})});state.pantry=p;save();dismiss();toast(its.length+' ingredient'+(its.length===1?'':'s')+' saved to your pantry');return}
   else if(a==='pantry'){modal={mode:'pantry'}}
   else if(a==='pEdit'){modal.pedit=normPantry(state.pantry).map(x=>({...x}));if(!modal.pedit.length)modal.pedit.push({name:'',qty:'',unit:''})}
   else if(a==='pAdd'){pSync();const y0=t.getBoundingClientRect().top,s1=document.querySelector('#modal .confirm'),st1=s1?s1.scrollTop:0,rd=reduced();modal.pedit.push({name:'',qty:'',unit:''});render();const s2=document.querySelector('#modal .confirm');if(s2){s2.scrollTop=st1;const rows=s2.querySelectorAll('.row'),nr=rows[rows.length-1],b=s2.querySelector('[data-act="pAdd"]');if(nr){const inp=nr.querySelector('input');if(inp)inp.focus({preventScroll:true});nr.scrollIntoView({block:'nearest',behavior:rd?'auto':'smooth'});if(!rd)nr.animate([{opacity:0,transform:'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}if(b&&!rd){const d=y0-b.getBoundingClientRect().top;if(Math.abs(d)>1)b.animate([{transform:'translateY('+d+'px)'},{transform:'translateY(0)'}],{duration:480,easing:'cubic-bezier(.34,1.5,.64,1)'})}}return}
@@ -1567,11 +1599,12 @@ document.addEventListener('click',e=>{
   else if(a==='swapMeal'){modal.swapId=id}
   else if(a==='swapIng'){modal.ingId=id}
   else if(a==='planOpen'){modal.planId=id}
-  else if(a==='dayDone'){const dd=+t.dataset.day;if(dd>todayIdx())return;state.done=state.done||{};const was=dayDone(dd);if(was)delete state.done[dd];else state.done[dd]=Date.now();save();render();toast(was?DAYS[dd]+' marked as not done':DAYS[dd]+' done \u00b7 ingredients marked as used');if(!was&&!reduced()){const bt=document.querySelector('.dtick[data-day="'+dd+'"]');if(bt&&bt.animate)bt.animate([{transform:'scale(.4)'},{transform:'scale(1.3)',offset:.5},{transform:'scale(.9)',offset:.75},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.34,1.4,.64,1)'})}return}
+  else if(a==='dayDone'){const dd=+t.dataset.day;if(dd>todayIdx())return;state.done=state.done||{};const was=dayDone(dd);if(was)delete state.done[dd];else state.done[dd]=Date.now();save();render();toast(was?DAYS[dd]+' marked as not done':DAYS[dd]+' done \u00b7 amounts used taken from your pantry');if(!was&&!reduced()){const bt=document.querySelector('.dtick[data-day="'+dd+'"]');if(bt&&bt.animate)bt.animate([{transform:'scale(.4)'},{transform:'scale(1.3)',offset:.5},{transform:'scale(.9)',offset:.75},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.34,1.4,.64,1)'})}return}
   else if(a==='mkMeal'){const r=genMeal();if(r.err)modal={mode:'mkmsg',err:r.err};else modal=r.draft}
+  else if(a==='mkAgain'){const r=genMeal();swapAnim=true;if(r.err)modal={mode:'mkmsg',err:r.err};else modal=r.draft}
   else if(a==='suGo'){const to=t.dataset.to;if(to==='pantry'){modal={mode:'pantry'}}else if(to==='shop'){modal={mode:'shoplist'};if(state.setup&&!state.setup.t.shop){state.setup.t.shop=1;save()}}else{go(to);return}}
   else if(a==='suTick'){const k=t.dataset.k;if(suAuto(k)){toast('this one ticks itself once you\u2019ve done it');return}state.setup.t[k]=state.setup.t[k]?0:1;if(!state.setup.t[k])delete state.setup.t[k];const on=!!state.setup.t[k];save();render();if(on&&!reduced()){const bt=document.querySelector('.su-tick[data-k="'+k+'"]');if(bt&&bt.animate)bt.animate([{transform:'scale(.4)'},{transform:'scale(1.3)',offset:.5},{transform:'scale(.9)',offset:.75},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.34,1.4,.64,1)'})}return}
-  else if(a==='suDone'){const card=document.getElementById('su'),fin=()=>{state.setup.x=1;save();render()};if(card&&!reduced()){card.classList.add('out');setTimeout(fin,520)}else fin();return}
+  else if(a==='suDone'){const card=document.getElementById('su');let hg=0;if(card){const cs=getComputedStyle(card);hg=card.getBoundingClientRect().height+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0)}const fin=()=>{state.setup.x=1;save();render();if(!reduced()&&hg)[...document.querySelectorAll('.today-pg>*')].slice(1).forEach((el,i)=>{if(el.animate)el.animate([{transform:'translateY('+hg+'px)'},{transform:'none'}],{duration:620,delay:i*35,easing:'cubic-bezier(.34,1.5,.64,1)',fill:'backwards'})})};if(card&&!reduced()){card.classList.add('out');setTimeout(fin,520)}else fin();return}
   else if(a==='ciTick'){ciStep();return}
   else if(a==='ciGo'){const to=t.dataset.to;if(to==='pantry'){modal={mode:'pantry'}}else{go(to);return}}
   else if(a==='planC'){modal.planC=t.dataset.c}
