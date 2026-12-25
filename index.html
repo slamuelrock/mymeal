@@ -94,6 +94,9 @@ input[type=text],input[type=number],select{font:inherit;color:var(--ink);backgro
 .day-t[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn);font-weight:600}
 .saved{display:flex;flex-wrap:wrap;gap:6px}
 .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.modal .foot{position:sticky;bottom:-20px;z-index:2;margin:20px -20px -20px;padding:18px 20px 20px}
+.modal .foot::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to top,color-mix(in srgb,var(--card) 60%,transparent),transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);-webkit-mask-image:linear-gradient(to top,#000 40%,transparent);mask-image:linear-gradient(to top,#000 40%,transparent)}
+.modal>.vm-h:first-child{position:sticky;top:-20px;z-index:3;margin:-20px -20px 6px;padding:20px 20px 12px;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .hint{color:var(--muted);font-size:13px;margin:4px 0 0}
 .aisle-g{margin-top:16px}
 .aisle-g h4{margin:0 0 2px;font-size:14px;color:var(--btn);font-weight:700}
@@ -192,7 +195,7 @@ header .tabs::-webkit-scrollbar{display:none}
 .vm-l{list-style:none;margin:6px 0 0;padding:0}
 .vm-l li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .vm-l li:first-child{border-top:0}
-.vm-l .amt{color:var(--muted);white-space:nowrap}.vm-l li.tap{cursor:pointer;border-radius:8px;margin:0 -6px;padding-left:6px;padding-right:6px}.vm-l li.tap:hover{background:var(--sage-l)}.vm-l li.fz,.vm-l li.fz:hover{background:rgba(70,140,220,.16);color:#2b6cb0}.vm-l li.fz .amt{color:#2b6cb0}.ing-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.ing-b .btn{width:100%;text-align:center;padding-left:10px;padding-right:10px}.nudge.fzn{background:rgba(70,140,220,.14);color:#1f5f99}.vm-l li.tap:focus-visible{outline:2px solid var(--sage);outline-offset:-2px}
+.vm-l .amt{color:var(--muted);white-space:nowrap}.vm-l li.tap{cursor:pointer;border-radius:8px;margin:0 -6px;padding-left:6px;padding-right:6px}.vm-l li.tap:hover{background:var(--sage-l)}.vm-l li.fz,.vm-l li.fz:hover{background:rgba(70,140,220,.16);color:#2b6cb0}.vm-l li.fz .amt{color:#2b6cb0}.rg{font-size:11px;color:var(--muted);margin-left:8px;border:1px dashed var(--line);border-radius:999px;padding:1px 7px;font-weight:400;white-space:nowrap}.ing-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.ing-b .btn{width:100%;text-align:center;padding-left:10px;padding-right:10px}.nudge.fzn{background:rgba(70,140,220,.14);color:#1f5f99}.vm-l li.tap:focus-visible{outline:2px solid var(--sage);outline-offset:-2px}
 .tl{margin-top:2px}.mlink{all:unset;cursor:pointer}.mlink:focus-visible{outline:2px solid var(--sage);outline-offset:2px;border-radius:3px}
 .day{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .day.today{border-color:var(--sage);box-shadow:0 0 0 3px color-mix(in srgb,var(--sage) 22%,transparent),0 0 20px color-mix(in srgb,var(--sage) 28%,transparent)}
@@ -290,11 +293,12 @@ const DAYS=['monday','tuesday','wednesday','thursday','friday','saturday','sunda
 const CATS=[['breakfast','breakfast'],['lunch','lunch'],['dinner','dinner'],['snack','snacks']];
 const UNITS=['','g','kg','ml','l','tsp','tbsp','cup','oz','lb'];
 const KEY='mealplanner:v1';
-let state={meals:[],checked:{},cats:{},store:'',prices:{},profile:{name:''},theme:'auto',pantry:[],pantryAt:{},bought:{},done:{},setup:{t:{},x:0},flow:{},meal:{},shopDay:null,wasted:[],extras:[],frozen:{},eaten:[]},tab='today',modal=null;
+let state={meals:[],checked:{},cats:{},store:'',prices:{},profile:{name:''},theme:'auto',pantry:[],pantryAt:{},bought:{},done:{},setup:{t:{},x:0},flow:{},meal:{},shopDay:null,wasted:[],extras:[],frozen:{},eaten:[],buyQty:{},lastBuy:{}},tab='today',modal=null;
 
-function parseState(s){if(s&&Array.isArray(s.meals))return {meals:s.meals.map(normMeal),checked:s.checked||{},cats:s.cats||{},store:s.store||'',prices:s.prices||{},profile:{name:(s.profile&&s.profile.name)||''},theme:s.theme||'auto',pantry:normPantry(s.pantry),pantryAt:normBought(s.pantryAt),bought:normBought(s.bought),done:normDone(s.done),setup:normSetup(s.setup),flow:normBought(s.flow),meal:normMealSt(s.meal),shopDay:normSD(s.shopDay),wasted:normWasted(s.wasted),extras:normExtras(s.extras),frozen:normFrozen(s.frozen),eaten:normEaten(s.eaten)};return null}
+function parseState(s){if(s&&Array.isArray(s.meals))return {meals:s.meals.map(normMeal),checked:s.checked||{},cats:s.cats||{},store:s.store||'',prices:s.prices||{},profile:{name:(s.profile&&s.profile.name)||''},theme:s.theme||'auto',pantry:normPantry(s.pantry),pantryAt:normBought(s.pantryAt),bought:normBought(s.bought),done:normDone(s.done),setup:normSetup(s.setup),flow:normBought(s.flow),meal:normMealSt(s.meal),shopDay:normSD(s.shopDay),wasted:normWasted(s.wasted),extras:normExtras(s.extras),frozen:normFrozen(s.frozen),eaten:normEaten(s.eaten),buyQty:normBuy(s.buyQty),lastBuy:normBuy(s.lastBuy)};return null}
 function load(){try{const p=parseState(JSON.parse(localStorage.getItem(KEY)||'null'));if(p)state=p}catch(e){}try{lastLocalAt=+localStorage.getItem(KEY+':at')||0}catch(e){}}
 function normSetup(s){const o={t:{},x:0};if(s&&typeof s==='object'){if(s.t&&typeof s.t==='object')['pantry','meals','plan','shop','insights'].forEach(k=>{if(s.t[k])o.t[k]=1});if(s.x)o.x=1}return o}
+function normBuy(o){const r={};if(o&&typeof o==='object'&&!Array.isArray(o))Object.keys(o).forEach(k=>{const e=o[k];if(e&&typeof e.q==='number'&&e.q>0&&isFinite(e.q)&&UNITS.includes(e.u))r[k]={q:e.q,u:e.u}});return r}
 function normEaten(a){return Array.isArray(a)?a.filter(x=>x&&typeof x.n==='string'&&x.n.trim()&&typeof x.t==='number'&&isFinite(x.t)).map(x=>({id:String(x.id||''),n:x.n,t:x.t})).slice(-300):[]}
 function normFrozen(o){const r={};if(o&&typeof o==='object')Object.keys(o).forEach(k=>{const t=o[k];if(k.trim()&&typeof t==='number'&&isFinite(t))r[k.toLowerCase()]=t});return r}
 function normWasted(a){return Array.isArray(a)?a.filter(x=>x&&typeof x.n==='string'&&x.n.trim()&&typeof x.t==='number'&&isFinite(x.t)).map(x=>({n:x.n,q:x.q==null?'':String(x.q),u:UNITS.includes(x.u)?x.u:'',t:x.t})):[]}
@@ -315,8 +319,8 @@ const effSt=(id,c,d)=>trialK===id+'|'+c+'|'+d?'':(mealSt(id,c,d)||(dayDone(d)?'e
 const occUsed=(m,c,d)=>effSt(m.id,c,d)==='eaten';
 function deductMeal(m){
   const arr=normPantry(state.pantry);
-  (m.ings||[]).forEach(i=>{const n=(i.name||'').trim().toLowerCase();let need=parseFloat(i.qty)||0;if(!n||!(need>0))return;const u=i.unit||'',b=UFAM[u];
-    arr.forEach(p=>{if(need<=0.005||p.name.trim().toLowerCase()!==n)return;const q=parseFloat(p.qty);if(!(q>0))return;let f;if(p.unit===u)f=1;else{const a=UFAM[p.unit];if(a&&b&&a[0]===b[0])f=a[1]/b[1];else return}
+  (m.ings||[]).forEach(i=>{const n=(i.name||'').trim().toLowerCase();let need=parseFloat(i.qty)||0;if(!n||!(need>0))return;const u=i.unit||'';
+    arr.forEach(p=>{if(need<=0.005||p.name.trim().toLowerCase()!==n)return;const q=parseFloat(p.qty);if(!(q>0))return;const f=cf(n,p.unit,u);if(f==null)return;
       const t=Math.min(q*f,need);need-=t;const left=q-t/f;if(left<=0.005)p._z=1;else p.qty=num(left)})});
   state.pantry=arr.filter(p=>!p._z);
 }
@@ -342,7 +346,7 @@ const planHash=()=>{const s=state.meals.map(m=>m.id+JSON.stringify(m.sched||{}))
 function trackPlan(){try{const f=state.flow=state.flow||{},g=planHash();if(f.sg!==g){f.sg=g;if(planned())f.plAt=Date.now()}}catch(e){}}
 const offOf=d=>(d-todayIdx()+7)%7;
 function normBought(b){const o={};if(b&&typeof b==='object'&&!Array.isArray(b))Object.keys(b).forEach(k=>{if(typeof b[k]==='number'&&isFinite(b[k]))o[k]=b[k]});return o}
-function pruneShop(){try{state.bought=state.bought||{};const keys=new Set(shopList().map(i=>i.key));Object.keys(state.checked).forEach(k=>{if(!keys.has(k))delete state.checked[k]});Object.keys(state.bought).forEach(k=>{if(!keys.has(k)||!state.checked[k])delete state.bought[k]});Object.keys(state.checked).forEach(k=>{if(state.checked[k]&&!state.bought[k])state.bought[k]=Date.now()})}catch(e){}}
+function pruneShop(){try{state.bought=state.bought||{};const keys=new Set(shopList().map(i=>i.key));Object.keys(state.checked).forEach(k=>{if(!keys.has(k))delete state.checked[k]});Object.keys(state.bought).forEach(k=>{if(!keys.has(k)||!state.checked[k])delete state.bought[k]});Object.keys(state.checked).forEach(k=>{if(state.checked[k]&&!state.bought[k])state.bought[k]=Date.now()});state.buyQty=normBuy(state.buyQty);Object.keys(state.buyQty).forEach(k=>{if(!keys.has(k)||!state.checked[k])delete state.buyQty[k]})}catch(e){}}
 function stampPantry(){try{const a=state.pantryAt=state.pantryAt||{},cur=new Set();normPantry(state.pantry).forEach(p=>{const n=p.name.toLowerCase();cur.add(n);if(!a[n])a[n]=Date.now()});Object.keys(a).forEach(k=>{if(!cur.has(k))delete a[k]})}catch(e){}}
 function pruneWaste(){try{const hv=new Set(normPantry(state.pantry).map(p=>p.name.toLowerCase()));state.frozen=normFrozen(state.frozen);Object.keys(state.frozen).forEach(k=>{if(!hv.has(k))delete state.frozen[k]});const lim=Date.now()-7*864e5;state.wasted=(state.wasted||[]).filter(x=>x.t>=lim);const have=new Set(normPantry(state.pantry).map(p=>p.name.toLowerCase()));state.extras=(state.extras||[]).filter(x=>x.force||!have.has(x.name.trim().toLowerCase()))}catch(e){}}
 function save(){stampPantry();pruneWaste();pruneShop();pruneMeal();trackPlan();try{localStorage.setItem(KEY,JSON.stringify(state));lastLocalAt=Date.now();localStorage.setItem(KEY+':at',String(lastLocalAt))}catch(e){}cloudQueue()}
@@ -412,7 +416,7 @@ function shopMode(){
   const it=shopList();if(!it.length)return '';
   const show=it.slice(0,8);
   return '<div class="fl-c sm"><p class="fl-l">'+(extra?'since you shopped':'it\u2019s shopping day')+'</p><h3>'+(extra?'a few extra ingredients':'your shopping list')+'</h3><p>'+(extra?'your plan has changed, so your meals need these as well. tick them as you pick them up, then save them to your pantry.':'tick items as you pick them up, then save them to your pantry when you\u2019re done.')+'</p><div class="sm-l">'
-   +show.map(i=>'<label class="item sm-i'+(state.checked[i.key]?' done':'')+'"><input type="checkbox" data-act="check" data-key="'+esc(i.key)+'"'+(state.checked[i.key]?' checked':'')+'><span>'+esc(i.name)+'</span><small>'+esc(fmt(i))+'</small></label>').join('')+'</div>'
+   +show.map(i=>'<label class="item sm-i'+(state.checked[i.key]?' done':'')+'"><input type="checkbox" data-act="check" data-key="'+esc(i.key)+'"'+(state.checked[i.key]?' checked':'')+'><span>'+esc(i.name)+'</span><small>'+esc(fmt(i))+boughtTxt(i)+'</small></label>').join('')+'</div>'
    +(it.length>8?'<p style="margin:6px 0 0;font-size:13px">+ '+(it.length-8)+' more in the full list</p>':'')
    +'<div class="fl-b" style="margin-top:12px"><button class="btn" data-act="shopToPantry">save to pantry</button><button class="btn ghost" data-act="flowGo" data-to="shoplist">open full list</button></div></div>';
 }
@@ -439,7 +443,7 @@ function flowGoTo(to){
   if(to==='keepPlan'){flowMark('plAt');render();toast('plan kept for this week');return}
   if(to==='pantry'){flowMark('pAt');modal={mode:'pantry'};render();return}
   if(to==='shoplist'){modal={mode:'shoplist'};render();return}
-  if(to==='inv'){go('shop');return}
+  if(to==='inv'){if(modal)dismiss();if(tab==='shop')flowMark('iAt');go('shop');return}
   go(to);
 }
 function planLine(){
@@ -483,7 +487,7 @@ function viewToday(){
      const ms=state.meals.filter(m=>m.types.includes(c)&&daysOf(m,c).includes(di));
      return '<div class="t-part"><div class="t-ph"><span>'+label+'</span><button class="add" data-act="pick" data-cat="'+c+'" data-day="'+di+'" aria-label="Add '+label.toLowerCase()+' today">+</button></div>'
       +(ms.length?ms.map(m=>'<div class="t-row '+effSt(m.id,c,di)+'" data-k="t-'+m.id+'-'+c+'"><button class="t-meal" data-act="view" data-id="'+m.id+'">'+ico(m)+'<span>'+esc(m.name)+'</span></button>'+flagBtns(m,c,di)+'<button class="x" data-act="unday" data-id="'+m.id+'" data-day="'+di+'" data-c="'+c+'" aria-label="Remove '+esc(m.name)+' from today">×</button>'+mealPills(m,c,di)+'</div>').join(''):'<p class="t-empty">nothing planned yet</p>')+'</div>';
-   }).join('')+'<div class="ci"><div id="ci-body" class="ci-body">'+ciInner()+'</div></div>'+'</section>';
+   }).join('')+'</section>';
 }
 function viewPlan(){
   return '<p class="sub" style="font-weight:700;margin:-12px 0 16px">tap the circle on a meal when you\u2019ve eaten it (again if skipped), or tick a day to mark every meal. a day ticks itself once all its meals are marked. your pantry updates itself.</p>'+planLine()+shopDayRow()+'<div class="week">'+dayOrdered().map(([d,di])=>'<section class="day'+(di===todayIdx()?' today':'')+(dayDone(di)?' done':'')+'" data-day="'+di+'"><h3><span>'+d+'</span><button class="dtick'+(dayDone(di)?' on':'')+'" data-act="dayDone" data-day="'+di+'" aria-pressed="'+dayDone(di)+'" aria-label="'+(!isPast(di)?'mark '+d+' as done (available once the day arrives)':dayDone(di)?'mark '+d+' as not done':'mark '+d+' as done, ingredients used')+'"'+(!isPast(di)?' disabled':'')+'>\u2713</button></h3>'+CATS.map(([c,label])=>{
@@ -557,10 +561,10 @@ const MK=[
 ['boiled eggs with veg sticks',['snack','lunch'],[[RX.egg,'eggs',2,''],[/carrot|cucumber|celery|capsicum/,'carrot',1,''],[/hummus|yoghurt/,'hummus',2,'tbsp','o']],'1. boil the eggs for 8 minutes and cool.\n2. serve with the veg sticks and a dip.']
 ];
 let lastMk='';
-function pantryNames(){const s=new Set();(state.pantry||[]).forEach(i=>{const n=(i.name||'').trim();if(n)s.add(n)});shopList().forEach(i=>{if(state.checked[i.key]){const n=i.name.trim();if(n)s.add(n)}});return [...s]}
+function pantryNames(){const s=new Set();(state.pantry||[]).forEach(i=>{const n=(i.name||'').trim();if(n)s.add(n)});return [...s]}
 function genMeal(){
   const pool=pantryNames();
-  if(!pool.length)return{err:{title:'your pantry is empty',text:'add a few ingredients to my pantry, or tick things off your shopping list, and i\u2019ll make a meal from them.',pantry:1}};
+  if(!pool.length)return{err:{title:'your pantry is empty',text:'add a few ingredients to my pantry, or save your shopping list to it, and i\u2019ll make a meal from them.',pantry:1}};
   const cands=[],nz=s=>(s||'').toLowerCase().replace(/[^a-z]/g,'').replace(/s$/,''),have=new Set(state.meals.map(m=>nz(m.name)));
   MK.forEach(t=>{
     if(have.has(nz(t[0])))return;
@@ -597,6 +601,26 @@ function mealList(){
 }
 
 const UFAM={g:['w',1],kg:['w',1000],oz:['w',28.3495],lb:['w',453.592],ml:['v',1],l:['v',1000],tsp:['v',5],tbsp:['v',15],cup:['v',250]};
+// approximate conversions: [name pattern, grams per cup (250 ml), grams each]. first match wins. rough on purpose.
+const DEN=[
+ [/peanut butter|nut butter|almond butter|tahini/,250,0],[/coconut milk|coconut cream/,240,0],[/sour cream|creme fraiche/,230,0],[/oat milk|almond milk|soy milk|plant milk|milk/,245,0],[/cream/,240,0],[/yoghurt|yogurt/,245,0],
+ [/feta|ricotta|cottage|cream cheese/,150,0],[/parmesan/,100,0],[/cheese|mozzarella|cheddar/,110,0],[/butter|margarine/,227,0],[/\beggs?\b/,0,50],
+ [/olive oil|oil/,216,0],[/vinegar|soy sauce|tamari|stock|broth|water|juice|passata|sauce/,245,0],[/honey|maple|golden syrup|syrup/,340,0],
+ [/baby spinach|spinach/,30,0],[/rocket|arugula|watercress|mesclun|mixed leaves|salad/,20,0],[/kale|silverbeet|chard/,25,0],[/lettuce/,40,300],[/cabbage/,90,900],
+ [/basil/,25,0],[/parsley/,60,0],[/coriander|cilantro/,20,0],[/mint|dill|chives|thyme|rosemary|sage/,25,0],
+ [/garlic/,140,5],[/onion/,160,150],[/spring onion|scallion/,100,15],[/carrot/,130,80],[/kumara|sweet potato/,130,250],[/potato/,150,200],[/pumpkin|squash/,140,0],
+ [/tomato/,180,120],[/capsicum|bell pepper/,150,200],[/cucumber/,120,300],[/courgette|zucchini/,120,200],[/mushroom/,70,25],[/broccoli/,90,300],[/cauliflower/,100,600],[/corn/,150,0],[/peas/,145,0],
+ [/avocado/,150,200],[/apple/,110,180],[/banana/,150,120],[/lemon/,240,100],[/lime/,240,70],[/orange/,180,180],[/berries|blueberr|strawberr|raspberr/,150,0],
+ [/flour|cornflour|cornstarch/,125,0],[/brown sugar/,220,0],[/sugar/,200,0],[/oats|oatmeal|muesli|granola/,90,0],[/rice/,185,0],[/pasta|macaroni|penne|spaghetti/,100,0],[/lentil/,190,0],[/quinoa|couscous|bulgur/,170,0],
+ [/almond|walnut|cashew|nuts|peanut|seeds|sultana|raisin|cranberr/,140,0],[/breadcrumb/,110,0],[/cocoa|cacao/,85,0],[/chickpea|beans|baked beans/,170,400],
+ [/chicken breast|chicken thigh|chicken/,140,200],[/mince|beef|pork|lamb|turkey/,225,0],[/bacon/,0,30],[/sausage/,0,70],[/salmon|fish|tuna|fillet/,0,150],[/prawn|shrimp/,150,0],
+ [/bread|loaf/,0,35],[/tortilla|wrap|pita/,0,50],[/tin|can\b|canned/,0,400],
+ [/salt/,290,0],[/cumin|paprika|turmeric|cinnamon|chilli|curry|coriander seed|oregano|pepper|ginger|spice|mixed herbs|garam/,110,0]
+];
+function denOf(n){for(const r of DEN)if(r[0].test(n))return r;return null}
+function gp(n,u){const A=UFAM[u];if(A&&A[0]==='w')return A[1];const d=denOf(n);if(!d)return null;if(A&&A[0]==='v')return d[1]?d[1]/250*A[1]:null;if(!u)return d[2]||null;return null}
+function cf(n,a,b){if(a===b)return 1;const A=UFAM[a],B=UFAM[b];if(A&&B&&A[0]===B[0])return A[1]/B[1];const x=gp(n,a),y=gp(n,b);return x&&y?x/y:null}
+
 function mergeUnits(list){
   const by={};
   list.forEach(o=>{const n=o.name.trim().toLowerCase();(by[n]=by[n]||[]).push(o)});
@@ -608,6 +632,12 @@ function mergeUnits(list){
     tgt.qty=Math.round(base/UFAM[tgt.unit][1]*100)/100;
     m.forEach(o=>{if(o!==tgt){o.meals.forEach(x=>tgt.meals.add(x));if(o.ml)o.ml.forEach((v,k)=>{tgt.ml=tgt.ml||new Map();tgt.ml.set(k,v)});o.drop=true}});
   }));
+  Object.values(by).forEach(g=>{
+    const n=g[0].name.trim().toLowerCase(),m=g.filter(o=>!o.drop&&o.hasQty);if(m.length<2)return;
+    const cand=m.filter(o=>gp(n,o.unit)!=null);if(cand.length<2)return;
+    const wt=cand.filter(o=>UFAM[o.unit]&&UFAM[o.unit][0]==='w'),pool=wt.length?wt:cand,tgt=pool.reduce((a,b)=>b.qty*gp(n,b.unit)>a.qty*gp(n,a.unit)?b:a);
+    cand.forEach(o=>{if(o===tgt)return;const f=cf(n,o.unit,tgt.unit);if(f==null)return;tgt.qty=Math.round((tgt.qty+o.qty*f)*100)/100;o.meals.forEach(x=>tgt.meals.add(x));if(o.ml)o.ml.forEach((v,k)=>{tgt.ml=tgt.ml||new Map();tgt.ml.set(k,v)});o.drop=true});
+  });
   return list.filter(o=>!o.drop);
 }
 function shopList(){
@@ -622,7 +652,34 @@ function shopList(){
   (state.extras||[]).forEach(x=>{const n=x.name.trim(),l=n.toLowerCase();if(!n||x.force)return;if(Object.values(map).some(o=>o.name.trim().toLowerCase()===l))return;const q=parseFloat(x.qty)||0,k=l+'|'+(x.unit||'');map[k]={key:k,name:n,unit:x.unit||'',qty:q,hasQty:q>0,meals:new Set(['restock']),ml:new Map([['__w','a fresh replacement']])}});
   const out=applyPantry(mergeUnits(Object.values(map)));
   (state.extras||[]).forEach(x=>{if(!x.force)return;const n=x.name.trim(),l=n.toLowerCase();if(!n||out.some(o=>o.name.trim().toLowerCase()===l))return;const q=parseFloat(x.qty)||0,k=l+'|'+(x.unit||'');out.push({user:true,key:k,name:n,unit:x.unit||'',qty:q,hasQty:q>0,meals:new Set(['restock']),ml:new Map([['__w','topping up your pantry']])})});
-  return out.sort((a,b)=>a.name.localeCompare(b.name));
+  return buyable(out).sort((a,b)=>a.name.localeCompare(b.name));
+}
+const CUPML={cup:250,tbsp:15,tsp:5};
+const LIQ=/milk|\bcream\b|stock|broth|oil|vinegar|sauce|juice|water|wine/;
+function buyable(list){
+  const out=[],by={};
+  list.forEach(o0=>{
+    const o=Object.assign({},o0),n=o.name.trim().toLowerCase();
+    if(o.hasQty&&CUPML[o.unit]){
+      const ml=o.qty*CUPML[o.unit],gpu=gp(n,o.unit);
+      if(LIQ.test(n)&&!/cheese|yogh?urt/.test(n)){o.qty=ml;o.unit='ml'}
+      else if(gpu){o.qty=Math.round(o.qty*gpu*2)/2;o.unit='g'}
+      else{o.qty=ml;o.unit='ml'}
+    }
+    const k=n+'|'+o.unit,t=by[k];
+    if(t){t.qty+=o.qty;t.hasQty=t.hasQty||o.hasQty;t.user=t.user&&o.user;o.meals.forEach(x=>t.meals.add(x));if(o.ml)o.ml.forEach((v,kk)=>{t.ml=t.ml||new Map();t.ml.set(kk,v)})}
+    else{o.meals=new Set(o.meals);if(o.ml)o.ml=new Map(o.ml);by[k]=o;out.push(o)}
+  });
+  const up=(q,s)=>Math.ceil(q/s-1e-9)*s;
+  out.forEach(o=>{
+    if(!o.hasQty||!(o.qty>0))return;
+    if(o.unit===''){o.qty=Math.max(1,up(o.qty,1));return}
+    if(o.unit==='g'||o.unit==='ml'){
+      o.qty=up(o.qty,o.qty<200?25:o.qty<1000?50:100);
+      if(o.qty>=1000){o.qty=o.qty/1000;o.unit=o.unit==='g'?'kg':'l'}
+    }
+  });
+  return out;
 }
 function applyPantry(list){
   const pool=normPantry(state.pantry).map(p=>({n:p.name.toLowerCase(),u:p.unit,q:parseFloat(p.qty)||0,any:!parseFloat(p.qty)}));
@@ -632,7 +689,7 @@ function applyPantry(list){
     if(!mine.length)return true;
     if(!o.hasQty||mine.some(p=>p.any))return false;
     let need=o.qty;const b=UFAM[o.unit];
-    mine.forEach(p=>{if(need<=0.005||p.q<=0)return;let f;if(p.u===o.unit)f=1;else{const a=UFAM[p.u];if(a&&b&&a[0]===b[0])f=a[1]/b[1];else return}const t=Math.min(p.q*f,need);need-=t;p.q-=t/f});
+    mine.forEach(p=>{if(need<=0.005||p.q<=0)return;const f=cf(n,p.u,o.unit);if(f==null)return;const t=Math.min(p.q*f,need);need-=t;p.q-=t/f});
     if(need<=0.005)return false;
     o.qty=Math.round(need*100)/100;return true;
   });
@@ -698,7 +755,7 @@ const AISLE_RX=[
 function aisleOf(o){const k=o.name.trim().toLowerCase();if(state.cats[k])return state.cats[k];for(const[a,rx]of AISLE_RX)if(rx.test(k))return a;return 'other'}
 function aisleGroups(items){
   return AISLES.map(a=>{const g=items.filter(i=>aisleOf(i)===a);if(!g.length)return '';
-    return '<div class="aisle-g"><h4>'+a+'</h4>'+g.map(i=>'<div class="item'+(state.checked[i.key]?' done':'')+'"><label class="lb"><span class="cb"><input type="checkbox" data-act="check" data-key="'+esc(i.key)+'"'+(state.checked[i.key]?' checked':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg></span><span><span class="n"><a href="'+esc(link(i.name))+'" target="_blank" rel="noopener noreferrer" title="find at '+esc(store()[1])+'">'+esc(i.name)+'</a></span><br><span class="for">for '+[...i.ml].map(([mid,mn])=>mid==='__w'?esc(mn):'<span class="mlink" data-act="vstack" data-id="'+esc(mid)+'" role="button" tabindex="0">'+esc(mn)+'</span>').join(', ')+'</span></span></label><span class="q">'+esc(fmt(i))+'</span>'+priceInput(i)+'<select class="aisle" data-aisle="'+esc(i.name.trim().toLowerCase())+'" aria-label="aisle for '+esc(i.name)+'">'+AISLES.map(x=>'<option value="'+x+'"'+(x===a?' selected':'')+'>'+x+'</option>').join('')+'</select>'+(i.user?'<button class="btn link" data-act="rmExtra" data-name="'+esc(i.name.trim().toLowerCase())+'" aria-label="remove '+esc(i.name)+' from shopping list" title="remove from shopping list" style="padding:2px 8px;flex:none">\u00d7</button>':'')+'</div>').join('')+'</div>';
+    return '<div class="aisle-g"><h4>'+a+'</h4>'+g.map(i=>'<div class="item'+(state.checked[i.key]?' done':'')+'"><label class="lb"><span class="cb"><input type="checkbox" data-act="check" data-key="'+esc(i.key)+'"'+(state.checked[i.key]?' checked':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg></span><span><span class="n"><a href="'+esc(link(i.name))+'" target="_blank" rel="noopener noreferrer" title="find at '+esc(store()[1])+'">'+esc(i.name)+'</a></span><br><span class="for">for '+[...i.ml].map(([mid,mn])=>mid==='__w'?esc(mn):'<span class="mlink" data-act="vstack" data-id="'+esc(mid)+'" role="button" tabindex="0">'+esc(mn)+'</span>').join(', ')+'</span></span></label><span class="q">'+esc(fmt(i))+boughtTxt(i)+'</span>'+priceInput(i)+'<select class="aisle" data-aisle="'+esc(i.name.trim().toLowerCase())+'" aria-label="aisle for '+esc(i.name)+'">'+AISLES.map(x=>'<option value="'+x+'"'+(x===a?' selected':'')+'>'+x+'</option>').join('')+'</select>'+(i.user?'<button class="btn link" data-act="rmExtra" data-name="'+esc(i.name.trim().toLowerCase())+'" aria-label="remove '+esc(i.name)+' from shopping list" title="remove from shopping list" style="padding:2px 8px;flex:none">\u00d7</button>':'')+'</div>').join('')+'</div>';
   }).join('');
 }
 function confirmBox(){return '<div class="overlay" style="z-index:60;align-items:center;padding:20px"><div class="confirm" role="alertdialog" aria-label="confirm cancel"><h2>are you sure you want to cancel?</h2><p class="hint">your changes to this meal won’t be saved.</p><div class="foot"><button class="btn link" data-act="keep">keep editing</button><button class="btn" data-act="discard">yes, cancel</button></div></div></div>'}
@@ -989,9 +1046,9 @@ const wasteBtns=names=>{const d=encodeURIComponent(JSON.stringify(names));return
 function pantryStock(){
   const used=[];
   state.meals.forEach(m=>{const k=usedTotal(m);if(k<=0)return;m.ings.forEach(i=>{const q=(parseFloat(i.qty)||0)*k,n=(i.name||'').trim().toLowerCase();if(n&&q>0)used.push({n,u:i.unit||'',q})})});
-  const take=(n,unit,want)=>{let r=want;const b=UFAM[unit];used.forEach(x=>{if(r<=0||x.q<=0||x.n!==n)return;let f;if(x.u===unit)f=1;else{const a=UFAM[x.u];if(a&&b&&a[0]===b[0])f=a[1]/b[1];else return}const t=Math.min(x.q*f,r);r-=t;x.q-=t/f});return Math.max(0,Math.round(r*100)/100)};
+  const take=(n,unit,want)=>{let r=want;const b=UFAM[unit];used.forEach(x=>{if(r<=0||x.q<=0||x.n!==n)return;const f=cf(n,x.u,unit);if(f==null)return;const t=Math.min(x.q*f,r);r-=t;x.q-=t/f});return Math.max(0,Math.round(r*100)/100)};
   const st=[];
-  shopList().filter(i=>state.checked[i.key]).forEach(i=>{if(!i.hasQty){st.push({name:i.name,qty:'',unit:''});return}const r=take(i.name.trim().toLowerCase(),i.unit,i.qty);if(r>0)st.push({name:i.name,qty:num(r),unit:i.unit})});
+  
   normPantry(state.pantry).forEach(i=>{const q=parseFloat(i.qty);if(!q){st.push({name:i.name,qty:'',unit:i.unit});return}const r=take(i.name.toLowerCase(),i.unit,q);if(r>0)st.push({name:i.name,qty:num(r),unit:i.unit})});
   return st;
 }
@@ -1072,7 +1129,7 @@ function viewEatFirst(){
 function viewShop(){
   return '<div class="inv-btns" style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" data-act="shoplist">shopping list</button><button class="btn ghost" data-act="pantry">my pantry</button></div>'+viewEatFirst()+viewWasted();
 }
-function viewShopModal(){return '<div class="overlay" data-act="bg"><div class="modal" style="max-width:720px" role="dialog" aria-modal="true" aria-label="shopping list"><div class="vm-h"><h2>shopping list</h2></div>'+nudgeGoing()+shopInner()+'<div class="foot" style="justify-content:space-between"><button class="btn link" data-act="closePick">Close</button>'+(shopList().length?'<button class="btn" data-act="shopToPantry">save ingredients to pantry</button>':'')+'</div></div></div>'+(modal.vid?viewMealStack(modal.vid):'')}
+function viewShopModal(){return '<div class="overlay" data-act="bg"><div class="modal" style="max-width:720px" role="dialog" aria-modal="true" aria-label="shopping list"><div class="vm-h"><h2>shopping list</h2></div>'+nudgeGoing()+shopInner()+'<div class="foot" style="justify-content:space-between"><button class="btn link" data-act="closePick">Close</button>'+(shopList().length?'<button class="btn" data-act="shopToPantry">save ingredients to pantry</button>':'')+'</div></div></div>'+(modal.buy?viewBuy():'')+(modal.vid?viewMealStack(modal.vid):'')}
 function viewMealStack(id){
   const m=state.meals.find(x=>x.id===id);if(!m)return '';
   return '<div class="overlay" data-act="vdNo" style="z-index:60;align-items:center;padding:20px"><div class="confirm" style="max-width:520px;max-height:80vh;overflow:auto" role="dialog" aria-label="meal details">'
@@ -1086,9 +1143,9 @@ function normPantry(a){return Array.isArray(a)?a.filter(x=>x&&typeof x.name==='s
 function pantryCalc(){
   const used=[];
   state.meals.forEach(m=>{const k=usedTotal(m);if(k<=0)return;m.ings.forEach(i=>{const q=(parseFloat(i.qty)||0)*k,n=(i.name||'').trim().toLowerCase();if(n&&q>0)used.push({n,u:i.unit||'',q})})});
-  const take=(n,unit,want)=>{let r=want;const b=UFAM[unit];used.forEach(x=>{if(r<=0||x.q<=0||x.n!==n)return;let f;if(x.u===unit)f=1;else{const a=UFAM[x.u];if(a&&b&&a[0]===b[0])f=a[1]/b[1];else return}const t=Math.min(x.q*f,r);r-=t;x.q-=t/f});return Math.max(0,Math.round(r*100)/100)};
+  const take=(n,unit,want)=>{let r=want;const b=UFAM[unit];used.forEach(x=>{if(r<=0||x.q<=0||x.n!==n)return;const f=cf(n,x.u,unit);if(f==null)return;const t=Math.min(x.q*f,r);r-=t;x.q-=t/f});return Math.max(0,Math.round(r*100)/100)};
   const got=[];
-  shopList().filter(i=>state.checked[i.key]).forEach(i=>{if(!i.hasQty){got.push({name:i.name,t:''});return}const r=take(i.name.trim().toLowerCase(),i.unit,i.qty);if(r>0)got.push({name:i.name,t:num(r)+(i.unit?' '+i.unit:'')})});
+  
   const mine=[];
   normPantry(state.pantry).forEach((i,ix)=>{const q=parseFloat(i.qty);if(!q){mine.push({name:i.name,t:i.qty?i.qty+(i.unit?' '+i.unit:''):'',idx:ix});return}const r=take(i.name.toLowerCase(),i.unit,q);if(r>0)mine.push({name:i.name,t:num(r)+(i.unit?' '+i.unit:''),idx:ix,rem:r})});
   return{got,mine};
@@ -1110,6 +1167,68 @@ function defrostCard(){
   const l=defrostList();if(!l.length)return '';
   return l.map(x=>'<div class="nudge fzn"><span>\u2744 '+(x.off===0?'take the '+esc(x.n)+' out of the freezer today to defrost':'tomorrow you need the '+esc(x.n)+' \u00b7 move it to the fridge tonight to defrost')+' <span class="hint">('+x.meals.map(esc).join(', ')+')</span></span><button class="btn ghost" style="padding:6px 14px;font-size:13px" data-act="defrost" data-n="'+encodeURIComponent(x.n)+'">'+(x.off===0?'defrosting':'defrost now')+'</button></div>').join('');
 }
+
+const PACKS=[
+ [/spinach|rocket|lettuce|salad|kale|mesclun|silverbeet|watercress|sprouts/,'g',[50,100,150,200]],
+ [/basil|parsley|coriander|cilantro|mint|dill|chives|thyme|rosemary|sage/,'g',[20,30,50,100]],
+ [/oat milk|almond milk|soy milk|plant milk|coconut milk|milk/,'l',[1,2,3]],
+ [/cream|sour cream/,'ml',[150,250,300,600]],
+ [/yoghurt|yogurt/,'g',[150,500,1000]],
+ [/cheese|feta|halloumi|parmesan|mozzarella/,'g',[100,200,250,500,1000]],
+ [/butter|margarine/,'g',[250,500]],
+ [/\beggs?\b/,'',[6,10,12,15,18]],
+ [/chicken|beef|pork|lamb|mince|steak|bacon|sausage|turkey|ham\b/,'g',[250,500,750,1000]],
+ [/fish|salmon|fillet|prawn|shrimp|tuna|snapper|hoki/,'g',[200,300,400,500]],
+ [/rice|pasta|flour|sugar|oats|lentils|quinoa|couscous|noodles/,'g',[500,1000,1500,2000]],
+ [/potato|kumara|pumpkin|carrot|onions?\b/,'g',[500,1000,1500,2000]],
+ [/olive oil|oil|vinegar|soy sauce|sauce/,'ml',[250,500,750,1000]],
+ [/bread|loaf/,'',[1,2]],
+ [/wrap|tortilla|pita|bun|roll|muffin/,'',[4,6,8,10]],
+ [/tin|can\b|canned|tomatoes|chickpeas|beans|coconut cream/,'',[1,2,3,4]],
+ [/tomato|avocado|apple|banana|capsicum|pepper|lemon|lime|orange|cucumber|courgette|zucchini|onion|mushroom|broccoli|cauliflower|kiwi|pear|peach|plum/,'',[1,2,3,4,6]]
+];
+function amtTxt(q,u){const v=u==='g'&&q>=1000?[q/1000,'kg']:u==='ml'&&q>=1000?[q/1000,'l']:[q,u];return num(v[0])+(v[1]?' '+v[1]:'')}
+function buyAmt(i){const b=(state.buyQty||{})[i.key];return b?{q:b.q,u:b.u}:{q:i.hasQty?i.qty:0,u:i.unit||''}}
+const boughtTxt=i=>{const b=(state.buyQty||{})[i.key];return b?' \u00b7 bought '+esc(amtTxt(b.q,b.u)):''};
+function buyPresets(i){
+  const n=i.name.trim().toLowerCase(),u=i.unit||'',need=i.qty||0;
+  let unit=null,sizes=null;
+  for(const [rx,pu,ps] of PACKS){if(rx.test(n)&&cf(n,pu,u)!=null){unit=pu;sizes=ps.slice();break}}
+  if(!sizes){unit=u;const c=Math.max(1,Math.ceil(need));
+    sizes=u==='g'?[100,250,500,1000]:u==='kg'?[0.5,1,2]:u==='ml'?[250,500,1000]:u==='l'?[1,2]:u===''?[1,2,3,4,6]:[c,c*2,c*3]}
+  const inNeed=q=>unit===u?q:q*(cf(n,unit,u)||1);
+  if(!sizes.some(q=>inNeed(q)>=need-1e-6)){const top=need*(unit===u?1:(cf(n,u,unit)||1)),r=unit==='g'||unit==='ml'?Math.ceil(top/50)*50:unit===''?Math.ceil(top):Math.ceil(top*2)/2;sizes.push(r)}
+  sizes=[...new Set(sizes)].sort((a,b)=>a-b).slice(0,6);
+  const rec=sizes.findIndex(q=>inNeed(q)>=need-1e-6);
+  return {unit,sizes,rec};
+}
+function openBuy(key){const b={key,custom:false};if(modal&&modal.mode==='shoplist')modal.buy=b;else if(!modal)modal={mode:'buy',key,custom:false};else return;render()}
+function closeBuy(){if(modal&&modal.mode==='buy')modal=null;else if(modal)modal.buy=null}
+function confirmBuy(key,q,u){
+  state.checked[key]=true;state.bought[key]=Date.now();state.buyQty=state.buyQty||{};
+  if(q>0){state.buyQty[key]={q,u};const it=shopList().find(x=>x.key===key);if(it){state.lastBuy=state.lastBuy||{};state.lastBuy[it.name.trim().toLowerCase()]={q,u}}}save();
+}
+function viewBuy(){
+  const b=modal.mode==='buy'?modal:modal.buy,it=shopList().find(x=>x.key===b.key);if(!it)return '';
+  const p=buyPresets(it),lb=(state.lastBuy||{})[it.name.trim().toLowerCase()],nm=it.name.trim().toLowerCase();
+  let lastBtn='';if(lb){const f=cf(nm,lb.u,p.unit),dup=f!=null&&p.sizes.some(s=>Math.abs(s-lb.q*f)<=1e-6*Math.max(1,s));if(!dup)lastBtn='<button class="btn ghost" data-act="buyPick" data-q="'+lb.q+'" data-u="'+lb.u+'">'+esc(amtTxt(lb.q,lb.u))+' <small style="opacity:.7">last time</small></button>'}
+  const btn=(q,k)=>'<button class="btn '+(k===p.rec?'':'ghost')+'" data-act="buyPick" data-q="'+q+'" data-u="'+p.unit+'">'+esc(amtTxt(q,p.unit))+'</button>';
+  const cust=b.custom?'<div class="row" style="margin-top:12px;width:100%"><input class="qty" id="by-q" type="number" min="0" step="any" inputmode="decimal" placeholder="amount" style="width:110px"><select class="unit" id="by-u">'+UNITS.map(x=>'<option value="'+x+'"'+(x===(it.unit||'')?' selected':'')+'>'+(x||'unit')+'</option>').join('')+'</select><button class="btn" data-act="buySave">add</button></div>':'';
+  return '<div class="overlay" data-act="buyNo" style="z-index:60;align-items:center;padding:20px"><div class="confirm" role="dialog" aria-label="how much did you buy"><h2>how much '+esc(it.name.trim().toLowerCase())+' did you buy?</h2><p class="hint">you need '+esc(fmt(it))+'. tap the pack size you picked up.</p><div class="ing-b">'+p.sizes.map(btn).join('')+lastBtn+(b.custom?'':'<button class="btn ghost" data-act="buyCustom">custom</button>')+'</div>'+cust+'<div class="foot" style="justify-content:space-between"><button class="btn link" data-act="buyNo">Cancel</button><button class="btn link" data-act="buyNeed">just what i need</button></div></div></div>';
+}
+function roughOf(name,ix){
+  const p=normPantry(state.pantry)[ix];if(!p)return null;const n=String(name).trim().toLowerCase(),u=p.unit||'',A=UFAM[u];
+  for(const m of state.meals){if(!total(m))continue;for(const i of m.ings){
+    if((i.name||'').trim().toLowerCase()!==n||!(parseFloat(i.qty)>0))continue;const u2=i.unit||'';if(u2===u)continue;
+    const B=UFAM[u2];if(A&&B&&A[0]===B[0])continue;const f=cf(n,u2,u);if(f!=null)return{from:u2,to:u,f,meal:m.name}}}
+  return null;
+}
+const UW={g:'grams',kg:'kilograms',ml:'millilitres',l:'litres',tsp:'teaspoons',tbsp:'tablespoons',cup:'cups',oz:'ounces',lb:'pounds'};
+function roughNote(name,ix){
+  const r=roughOf(name,ix);if(!r)return '';
+  const one='1 '+(r.from||String(name).trim().toLowerCase()),per=amtTxt(r.f,r.to);
+  return '<br><br><span style="display:block;padding:10px 12px;border-radius:10px;background:var(--sage-l)">this is an approximate calculation. '+esc(r.meal)+' uses '+(r.from?'<b>'+esc(UW[r.from]||r.from)+'</b>':'whole items')+' but your pantry has <b>'+(r.to?esc(UW[r.to]||r.to):'whole items')+'</b>, so i convert with an estimate ('+esc(one)+' \u2248 '+esc(per)+'). real amounts can differ a bit.</span>';
+}
 function viewIng(){
   const arr=normPantry(state.pantry),e=arr[modal.ing.i];if(!e)return '';
   const pc=pantryCalc().mine.find(x=>x.idx===modal.ing.i),amt=pc&&pc.t?pc.t:(e.qty?e.qty+(e.unit?' '+e.unit:''):'no amount saved');
@@ -1118,7 +1237,7 @@ function viewIng(){
     const sec=ex?'<div class="fgs red"><h3>'+flagSvg+' may have an expired ingredient</h3><p>the '+esc(e.name)+' may be past its best. check it before you cook.</p><div class="ef-w"><button class="btn ghost" data-act="pIngWaste">\ud83d\uddd1\ufe0f waste ingredient</button><button class="btn ghost" data-act="pIngList">add to shopping list</button></div></div>':'<div class="fgs red"><h3>'+flagSvg+' may go off soon</h3><p>the '+esc(e.name)+' has about '+(fr==null||fr<1?'less than a day':Math.round(fr)+' day'+(Math.round(fr)===1?'':'s'))+' left. try to use it soon'+(fzb?' or freeze it':'')+'.</p>'+(fzb?'<div class="ef-w">'+fzb+'</div>':'')+'</div>';
     return '<div class="overlay" data-act="pIngNo" style="z-index:60;align-items:center;padding:20px"><div class="modal" style="max-width:480px" role="dialog" aria-modal="true" aria-label="ingredient check"><div class="vm-h"><h2>'+esc(e.name)+'</h2></div>'+sec+'<div class="foot"><button class="btn link" data-act="pIngNo">Close</button></div></div></div>';
   }
-  if(!modal.ing.edit)return pmBox(esc(e.name),'you have '+esc(amt)+' saved in your pantry.'+(isFzU(e.name)?' it\'s frozen, so its freshness countdown is paused.':isFzI(e.name)?' it\'s stored frozen.':''),'<div class="ing-b"><button class="btn ghost" data-act="pIngEdit">edit</button><button class="btn ghost" data-act="pIngList">add to shopping list</button><button class="btn ghost" data-act="pIngUsed">mark as consumed</button>'+(isFzI(e.name)?'':isFzU(e.name)?'<button class="btn ghost" data-act="pIngFz">defrost</button>':(canFz(e.name)?'<button class="btn ghost" data-act="pIngFz">\u2744 freeze</button>':''))+'<button class="btn ghost" data-act="pIngWaste">\ud83d\uddd1\ufe0f waste ingredient</button><button class="btn link" data-act="pIngNo" style="grid-column:1/-1">Cancel</button></div>','pIngNo');
+  if(!modal.ing.edit)return pmBox(esc(e.name),'you have '+(roughOf(e.name,modal.ing.i)?'about ':'')+esc(amt)+' saved in your pantry.'+roughNote(e.name,modal.ing.i)+(isFzU(e.name)?' it\'s frozen, so its freshness countdown is paused.':isFzI(e.name)?' it\'s stored frozen.':''),'<div class="ing-b"><button class="btn ghost" data-act="pIngEdit">edit</button><button class="btn ghost" data-act="pIngList">add to shopping list</button><button class="btn ghost" data-act="pIngUsed">mark as consumed</button>'+(isFzI(e.name)?'':isFzU(e.name)?'<button class="btn ghost" data-act="pIngFz">defrost</button>':(canFz(e.name)?'<button class="btn ghost" data-act="pIngFz">\u2744 freeze</button>':''))+'<button class="btn ghost" data-act="pIngWaste">\ud83d\uddd1\ufe0f waste ingredient</button><button class="btn link" data-act="pIngNo" style="grid-column:1/-1">Cancel</button></div>','pIngNo');
   const v=pc&&pc.rem!=null?num(pc.rem):e.qty;
   return '<div class="overlay" data-act="pIngNo" style="z-index:60;align-items:center;padding:20px"><div class="confirm" role="dialog" aria-label="edit '+esc(e.name)+'"><h2>edit '+esc(e.name)+'</h2><p class="hint">how much do you have saved?</p><div class="row"><input class="qty" id="pi-q" type="number" min="0" step="any" inputmode="decimal" value="'+esc(v)+'" placeholder="Qty" style="width:110px"><select class="unit" id="pi-u">'+UNITS.map(u=>'<option value="'+u+'"'+(e.unit===u?' selected':'')+'>'+(u||'unit')+'</option>').join('')+'</select></div><div class="foot"><button class="btn link" data-act="pIngNo">Cancel</button><button class="btn" data-act="pIngSave">Save</button></div></div></div>';
 }
@@ -1137,7 +1256,7 @@ function saveIng(ix,qs,u){
 }
 function viewPantry(){
   const pc=pantryCalc(),got=shopList().map(i=>({name:i.name,t:fmt(i)})),mine=pc.mine;
-  let rm;const li=(n,a,x)=>'<li'+(x&&x.idx!=null?' class="tap'+(isFz(n)?' fz':'')+'" data-act="pIng" data-i="'+x.idx+'" role="button" tabindex="0" aria-label="'+esc(n)+', tap for options"':'')+'><span>'+(x&&x.idx!=null&&isFz(n)?'\u2744 ':'')+((x&&x.idx!=null&&!isFz(n)&&(rm=flagData().rem[n.trim().toLowerCase()])!=null&&rm<=3)?'<button class="fg red" data-act="pIngFlag" data-i="'+x.idx+'" style="padding:6px;margin:-6px 2px -6px -6px;vertical-align:middle" aria-label="'+esc(n)+(rm<=0?' may be expired':' is close to expiring')+'">'+flagSvg+'</button>':'')+esc(n)+'</span><span class="amt">'+esc(a)+'</span></li>';
+  let rm;const li=(n,a,x)=>'<li'+(x&&x.idx!=null?' class="tap'+(isFz(n)?' fz':'')+'" data-act="pIng" data-i="'+x.idx+'" role="button" tabindex="0" aria-label="'+esc(n)+', tap for options"':'')+'><span>'+(x&&x.idx!=null&&isFz(n)?'\u2744 ':'')+((x&&x.idx!=null&&!isFz(n)&&(rm=flagData().rem[n.trim().toLowerCase()])!=null&&rm<=3)?'<button class="fg red" data-act="pIngFlag" data-i="'+x.idx+'" style="padding:6px;margin:-6px 2px -6px -6px;vertical-align:middle" aria-label="'+esc(n)+(rm<=0?' may be expired':' is close to expiring')+'">'+flagSvg+'</button>':'')+esc(n)+(x&&x.idx!=null&&roughOf(n,x.idx)?'<span class="rg">approx.</span>':'')+'</span><span class="amt">'+(x&&x.idx!=null&&roughOf(n,x.idx)?'~':'')+esc(a)+'</span></li>';
   const grp=(arr,txt)=>AISLES.map(a=>{const g=arr.filter(i=>aisleOf(i)===a);return g.length?'<div class="aisle-g"><h4>'+a+'</h4><ul class="vm-l">'+g.map(i=>li(i.name,txt(i),i)).join('')+'</ul></div>':''}).join('');
   return '<div class="overlay" data-act="bg"><div class="modal" style="max-width:640px" role="dialog" aria-modal="true" aria-label="my pantry"><div class="vm-h"><h2>my pantry</h2><button class="btn ghost" style="padding:7px 16px;font-size:13px;flex:none" data-act="pEdit">edit my ingredients</button></div>'
    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px"><div style="min-width:0"><h3 class="sec" style="margin-top:6px">what i need to get</h3><p class="hint" style="margin:2px 0 0">ingredients you need to fulfil your meal plan</p>'
@@ -1461,7 +1580,7 @@ function viewSpend(){
    +'<p class="hint" style="margin-top:14px">prices are rough estimates for the amount used, so these are a guide only.</p>'
    +'<div class="foot"><button class="btn" data-act="closePick">Done</button></div></div></div>'+(modal.swapId?swapPanel():'')+(modal.ingId?ingPanel():'')+(modal.planId?planPanel():'')+(modal.ask&&modal.ask.type==='ingswap'?ingAsk():'');
 }
-function viewModal(){if(modal.under&&!modal.mode)return viewShopModal()+viewForm();if(modal.mode==='flag')return viewFlag();if(modal.mode==='shoplist')return viewShopModal();if(modal.mode==='pantry')return viewPantry();if(modal.mode==='newplan')return viewNewPlan();if(modal.mode==='mkmsg')return viewMkMsg();if(modal.mode==='move')return viewMove();if(modal.mode==='clrplan')return viewClrPlan();if(modal.mode==='delmeal')return viewDelMeal();if(modal.mode==='spend')return viewSpend();if(modal.mode==='pick')return viewPick();if(modal.mode==='profile')return viewProfile();if(modal.mode==='view')return viewMeal();if(modal.mode==='health')return viewHealth();return viewForm()}
+function viewModal(){if(modal.under&&!modal.mode)return viewShopModal()+viewForm();if(modal.mode==='flag')return viewFlag();if(modal.mode==='buy')return viewBuy();if(modal.mode==='shoplist')return viewShopModal();if(modal.mode==='pantry')return viewPantry();if(modal.mode==='newplan')return viewNewPlan();if(modal.mode==='mkmsg')return viewMkMsg();if(modal.mode==='move')return viewMove();if(modal.mode==='clrplan')return viewClrPlan();if(modal.mode==='delmeal')return viewDelMeal();if(modal.mode==='spend')return viewSpend();if(modal.mode==='pick')return viewPick();if(modal.mode==='profile')return viewProfile();if(modal.mode==='view')return viewMeal();if(modal.mode==='health')return viewHealth();return viewForm()}
 const openNotes=new Set();
 function normMeal(m){
   const ok=c=>CATS.some(x=>x[0]===c);
@@ -1656,7 +1775,7 @@ function showWelcome(){
 function paintAvatar(){paintHello();const a=document.getElementById('avatar');if(!a)return;const n=((state.profile&&state.profile.name)||'').trim();if(n)a.textContent=[...n][0];else a.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>'}
 function applyTheme(){const t=state.theme||'auto';if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)}
 function setMsg(t){if(modal)modal.msg=t;const e=document.getElementById('p-msg');if(e)e.textContent=t}
-function exportText(){return JSON.stringify({app:'meal-planner',v:1,exported:new Date().toISOString(),data:{meals:state.meals,checked:state.checked,cats:state.cats,store:state.store,profile:state.profile,theme:state.theme,pantry:state.pantry,pantryAt:state.pantryAt,bought:state.bought,done:state.done,setup:state.setup,flow:state.flow,meal:state.meal,shopDay:state.shopDay,wasted:state.wasted,extras:state.extras,frozen:state.frozen,eaten:state.eaten}})}
+function exportText(){return JSON.stringify({app:'meal-planner',v:1,exported:new Date().toISOString(),data:{meals:state.meals,checked:state.checked,cats:state.cats,store:state.store,profile:state.profile,theme:state.theme,pantry:state.pantry,pantryAt:state.pantryAt,bought:state.bought,done:state.done,setup:state.setup,flow:state.flow,meal:state.meal,shopDay:state.shopDay,wasted:state.wasted,extras:state.extras,frozen:state.frozen,eaten:state.eaten,buyQty:state.buyQty,lastBuy:state.lastBuy}})}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){}
   const ta=document.getElementById('p-code');if(!ta)return false;ta.value=t;ta.focus();ta.select();try{return document.execCommand('copy')}catch(e){return false}}
 async function doExport(){
@@ -1684,11 +1803,11 @@ function applyAsk(){
       meals:d.meals.filter(x=>x&&typeof x.name==='string').map(x=>normMeal({id:String(x.id||uid()),name:x.name,cat:x.cat,days:x.days,types:x.types,sched:x.sched,notes:typeof x.notes==='string'?x.notes:'',fav:!!x.fav,ings:Array.isArray(x.ings)?x.ings.filter(i=>i&&typeof i.name==='string').map(i=>({name:i.name,qty:i.qty==null?'':String(i.qty),unit:UNITS.includes(i.unit)?i.unit:''})):[]})),
       checked:obj(d.checked),cats:obj(d.cats),store:STORES.some(s=>s[0]===d.store)?d.store:'',prices:{},
       profile:{name:d.profile&&typeof d.profile.name==='string'?d.profile.name:''},
-      theme:['auto','light','dark'].includes(d.theme)?d.theme:'auto',pantry:normPantry(d.pantry),pantryAt:normBought(d.pantryAt),bought:normBought(d.bought),done:normDone(d.done),setup:normSetup(d.setup),flow:normBought(d.flow),meal:normMealSt(d.meal),shopDay:normSD(d.shopDay),wasted:normWasted(d.wasted),extras:normExtras(d.extras),frozen:normFrozen(d.frozen),eaten:normEaten(d.eaten)
+      theme:['auto','light','dark'].includes(d.theme)?d.theme:'auto',pantry:normPantry(d.pantry),pantryAt:normBought(d.pantryAt),bought:normBought(d.bought),done:normDone(d.done),setup:normSetup(d.setup),flow:normBought(d.flow),meal:normMealSt(d.meal),shopDay:normSD(d.shopDay),wasted:normWasted(d.wasted),extras:normExtras(d.extras),frozen:normFrozen(d.frozen),eaten:normEaten(d.eaten),buyQty:normBuy(d.buyQty),lastBuy:normBuy(d.lastBuy)
     };
     modal.msg='imported '+state.meals.length+' meal'+(state.meals.length===1?'':'s')+'.';
   }else{
-    state={meals:[],checked:{},cats:{},store:'',prices:{},profile:{name:''},theme:'auto',pantry:[],pantryAt:{},bought:{},done:{},setup:{t:{},x:0},flow:{},meal:{},shopDay:null,wasted:[],extras:[],frozen:{},eaten:[]};
+    state={meals:[],checked:{},cats:{},store:'',prices:{},profile:{name:''},theme:'auto',pantry:[],pantryAt:{},bought:{},done:{},setup:{t:{},x:0},flow:{},meal:{},shopDay:null,wasted:[],extras:[],frozen:{},eaten:[],buyQty:{},lastBuy:{}};
     modal.msg='all data cleared.';
   }
   modal.ask=null;modal.code='';applyTheme();save();
@@ -1878,7 +1997,12 @@ document.addEventListener('click',e=>{
   else if(a==='shoplist'){modal={mode:'shoplist'};if(state.setup&&!state.setup.t.shop){state.setup.t.shop=1;save()}}
   else if(a==='vstack'){e.preventDefault();if(modal&&modal.mode==='shoplist')modal.vid=id;else modal={mode:'view',id}}
   else if(a==='vdNo'){if(t.classList.contains('overlay')&&e.target!==t)return;askOut(()=>{modal.vid=null});return}
-  else if(a==='shopToPantry'){const its=shopList(),p=normPantry(state.pantry);its.forEach(i=>{const n=i.name.trim(),u=i.unit||'',q=i.hasQty?i.qty:0,ex=p.find(x=>x.name.toLowerCase()===n.toLowerCase()&&x.unit===u);if(ex){if(q>0&&(parseFloat(ex.qty)||0)>0)ex.qty=num(parseFloat(ex.qty)+q);else if(q>0&&!ex.qty)ex.qty=num(q)}else p.push({name:n,qty:q>0?num(q):'',unit:q>0?u:''})});state.pantry=p;state.flow=state.flow||{};state.flow.sAt=Date.now();state.extras=(state.extras||[]).filter(x=>!x.force);save();toast(its.length+' ingredient'+(its.length===1?'':'s')+' saved to your pantry');const smc=!modal&&document.querySelector('.sm');if(smc){let hg=0;const cs=getComputedStyle(smc);hg=smc.getBoundingClientRect().height+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0);const fin=()=>{render();if(!reduced()&&hg)[...document.querySelectorAll('.today-pg .fl>*,.today-pg .fl~*')].forEach((el,i)=>{if(el.animate)el.animate([{transform:'translateY('+hg+'px)'},{transform:'none'}],{duration:640,delay:i*35,easing:'cubic-bezier(.34,1.5,.64,1)',fill:'backwards'})})};if(reduced())fin();else{smc.classList.add('out');setTimeout(fin,520)}return}dismiss();return}
+  else if(a==='buyPick'){const b=modal.mode==='buy'?modal:modal.buy,k=b.key,q=parseFloat(t.dataset.q),u=t.dataset.u;askOut(()=>{confirmBuy(k,q,u);closeBuy()});return}
+  else if(a==='buyNeed'){const b=modal.mode==='buy'?modal:modal.buy,k=b.key;askOut(()=>{confirmBuy(k,0,'');closeBuy()});return}
+  else if(a==='buyCustom'){const b=modal.mode==='buy'?modal:modal.buy;b.custom=true;render();setTimeout(()=>{const q=document.getElementById('by-q');if(q)q.focus()},60)}
+  else if(a==='buySave'){const b=modal.mode==='buy'?modal:modal.buy,k=b.key,q=parseFloat((document.getElementById('by-q')||{}).value),u=(document.getElementById('by-u')||{}).value||'';if(!(q>0)){toast('enter an amount');return}askOut(()=>{confirmBuy(k,q,u);closeBuy()});return}
+  else if(a==='buyNo'){if(t.classList.contains('overlay')&&e.target!==t)return;askOut(()=>{closeBuy()});return}
+  else if(a==='shopToPantry'){const its=shopList().filter(i=>state.checked[i.key]),p=normPantry(state.pantry);if(!its.length){toast('tick the items you bought first');return}its.forEach(i=>{const ba=buyAmt(i),n=i.name.trim(),u=ba.u||'',q=i.hasQty?ba.q:0,nl=n.toLowerCase(),ex=p.find(x=>x.name.toLowerCase()===nl&&x.unit===u)||(q>0?p.find(x=>x.name.toLowerCase()===nl&&(parseFloat(x.qty)||0)>0&&cf(nl,u,x.unit)!=null):null);if(ex){const fc=cf(nl,u,ex.unit)||1;if(q>0&&(parseFloat(ex.qty)||0)>0)ex.qty=num(parseFloat(ex.qty)+q*fc);else if(q>0&&!ex.qty)ex.qty=num(q)}else p.push({name:n,qty:q>0?num(q):'',unit:q>0?u:''})});state.pantry=p;state.flow=state.flow||{};state.flow.sAt=Date.now();{const sv=new Set(its.map(i=>i.name.trim().toLowerCase()));state.extras=(state.extras||[]).filter(x=>!(x.force&&sv.has(x.name.trim().toLowerCase())))}save();toast(its.length+' ingredient'+(its.length===1?'':'s')+' saved to your pantry');const smc=!modal&&document.querySelector('.sm');if(smc){let hg=0;const cs=getComputedStyle(smc);hg=smc.getBoundingClientRect().height+(parseFloat(cs.marginTop)||0)+(parseFloat(cs.marginBottom)||0);const fin=()=>{render();if(!reduced()&&hg)[...document.querySelectorAll('.today-pg .fl>*,.today-pg .fl~*')].forEach((el,i)=>{if(el.animate)el.animate([{transform:'translateY('+hg+'px)'},{transform:'none'}],{duration:640,delay:i*35,easing:'cubic-bezier(.34,1.5,.64,1)',fill:'backwards'})})};if(reduced())fin();else{smc.classList.add('out');setTimeout(fin,520)}return}dismiss();return}
   else if(a==='pantry'){modal={mode:'pantry'};flowMark('pAt')}
   else if(a==='pEdit'){modal.pedit=normPantry(state.pantry).map(x=>{const t=(state.pantryAt||{})[x.name.toLowerCase()],d=t?dateStr(t):'';return {...x,date:d,date0:d}});if(!modal.pedit.length)modal.pedit.push({name:'',qty:'',unit:''})}
   else if(a==='pAdd'){pSync();const y0=t.getBoundingClientRect().top,s1=document.querySelector('#modal .confirm'),st1=s1?s1.scrollTop:0,rd=reduced();modal.pedit.push({name:'',qty:'',unit:''});render();const s2=document.querySelector('#modal .confirm');if(s2){s2.scrollTop=st1;const rows=s2.querySelectorAll('.row'),nr=rows[rows.length-1],b=s2.querySelector('[data-act="pAdd"]');if(nr){const inp=nr.querySelector('input');if(inp)inp.focus({preventScroll:true});nr.scrollIntoView({block:'nearest',behavior:rd?'auto':'smooth'});if(!rd)nr.animate([{opacity:0,transform:'translateY(-10px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}if(b&&!rd){const d=y0-b.getBoundingClientRect().top;if(Math.abs(d)>1)b.animate([{transform:'translateY('+d+'px)'},{transform:'translateY(0)'}],{duration:480,easing:'cubic-bezier(.34,1.5,.64,1)'})}}return}
@@ -1967,7 +2091,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.dataset.act==='check'){state.checked[t.dataset.key]=t.checked;if(t.checked)state.bought[t.dataset.key]=Date.now();else delete state.bought[t.dataset.key];save();t.closest('.item').classList.toggle('done',t.checked);const it=shopList(),el=document.getElementById('left');if(el)el.textContent=it.filter(i=>!state.checked[i.key]).length+' of '+it.length+' items left to buy'}
+  if(t.dataset.act==='check'){if(t.checked&&!(state.buyQty||{})[t.dataset.key]){const it0=shopList().find(i=>i.key===t.dataset.key);if(it0&&it0.hasQty&&(!modal||modal.mode==='shoplist')){t.checked=false;openBuy(t.dataset.key);return}}state.checked[t.dataset.key]=t.checked;if(t.checked)state.bought[t.dataset.key]=Date.now();else{delete state.bought[t.dataset.key];if(state.buyQty)delete state.buyQty[t.dataset.key]}save();t.closest('.item').classList.toggle('done',t.checked);const it=shopList(),el=document.getElementById('left');if(el)el.textContent=it.filter(i=>!state.checked[i.key]).length+' of '+it.length+' items left to buy'}
   else if(t.dataset.f&&modal){modal.ings[+t.dataset.i][t.dataset.f]=t.value}
   else if(t.dataset.aisle!==undefined){state.cats[t.dataset.aisle]=t.value;save();render()}
   else if(t.dataset.store!==undefined){state.store=t.value;save();render()}
